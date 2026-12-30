@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitaScan - Scanner Anti-Inflammatoire & Hydratation</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chargement de la police Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chargement de FontAwesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chargement de html5-qrcode pour le scan de code-barres -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Animation douce pour le scanner */
+        @keyframes scanline {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        .scanner-line {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(to right, transparent, #10b981, transparent);
+            box-shadow: 0 0 12px #10b981;
+            animation: scanline 2.5s infinite linear;
+        }
+        /* Personnalisation de la barre de défilement */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- En-tête de l'application -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-200">
+                    <i class="fa-solid fa-leaf text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">VitaScan</h1>
+                    <p class="text-xs text-slate-500">Anti-inflammation &amp; Transit</p>
+                </div>
+            </div>
+            <!-- Indicateur rapide d'hydratation dans le header -->
+            <button onclick="switchTab('water')" class="flex items-center space-x-2 bg-sky-50 hover:bg-sky-100 text-sky-700 px-3 py-1.5 rounded-full border border-sky-200 transition">
+                <i class="fa-solid fa-droplet text-sky-500"></i>
+                <span id="header-water-badge" class="text-sm font-semibold">0 / 8</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 pb-24">
+
+        <!-- Boîte de notification personnalisée (remplace alert) -->
+        <div id="toast-box" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 transition-all duration-300">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-emerald-400"></i>
+            <span id="toast-message" class="text-sm flex-1">Message</span>
+            <button onclick="hideToast()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- ONGLET 1 : SCANNER DE REPAS -->
+        <section id="tab-scan" class="space-y-5">
+            <!-- Carte de la caméra / prévisualisation -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="relative bg-slate-900 aspect-[4/3] w-full flex items-center justify-center overflow-hidden">
+                    <!-- Flux vidéo de la caméra -->
+                    <video id="camera-video" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+                    <!-- Aperçu de l'image capturée ou importée -->
+                    <img id="captured-preview" class="w-full h-full object-cover hidden" alt="Aperçu du repas">
+                    <!-- État vide (avant ouverture caméra) -->
+                    <div id="camera-placeholder" class="text-center p-6 text-slate-300 space-y-3">
+                        <div class="w-16 h-16 rounded-full bg-slate-800 mx-auto flex items-center justify-center border border-slate-700">
+                            <i class="fa-solid fa-camera text-2xl text-emerald-400"></i>
+                        </div>
+                        <p class="text-sm font-medium">Pointez votre assiette ou importez une photo</p>
+                        <p class="text-xs text-slate-400 max-w-xs mx-auto">L'IA identifiera les aliments anti-inflammatoires, pro-inflammatoires et riches en fibres.</p>
+                    </div>
+                    <!-- Ligne de scan animée pendant l'analyse -->
+                    <div id="scan-overlay" class="hidden absolute inset-0 bg-slate-900/40 flex flex-col items-center justify-center">
+                        <div class="scanner-line"></div>
+                        <div class="bg-slate-900/80 backdrop-blur-sm text-white px-4 py-2 rounded-full text-sm font-medium flex items-center space-x-2">
+                            <i class="fa-solid fa-spinner fa-spin text-emerald-400"></i>
+                            <span>Analyse de l'assiette en cours...</span>
+                        </div>
+                    </div>
+                    <!-- Canvas caché pour la capture vidéo -->
+                    <canvas id="capture-canvas" class="hidden"></canvas>
+                </div>
+
+                <!-- Boutons d'action de la caméra -->
+                <div class="p-4 flex flex-wrap gap-3 justify-center bg-slate-50 border-t border-slate-100">
+                    <button id="btn-start-camera" onclick="startCamera()" class="flex-1 min-w-[140px] bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-video"></i>
+                        <span>Ouvrir la caméra</span>
+                    </button>
+
+                    <button id="btn-scan-barcode" onclick="startBarcodeScanner()" class="flex-1 min-w-[140px] bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-barcode"></i>
+                        <span>Code-barres</span>
+                    </button>
+
+                    <button id="btn-capture" onclick="capturePhoto()" class="hidden flex-1 min-w-[140px] bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-camera"></i>
+                        <span>Capturer &amp; Analyser</span>
+                    </button>
+
+                    <button id="btn-retake" onclick="resetScanner()" class="hidden flex-1 min-w-[120px] bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-3 px-4 rounded-xl transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>Reprendre</span>
+                    </button>
+
+                    <!-- Import depuis la galerie -->
+                    <label class="flex-1 min-w-[140px] bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium py-3 px-4 rounded-xl transition flex items-center justify-center space-x-2 cursor-pointer">
+                        <i class="fa-solid fa-image text-emerald-600"></i>
+                        <span>Importer photo</span>
+                        <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Carte de saisie manuelle par texte -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <label for="manual-food-input" class="flex items-center space-x-2 text-sm font-semibold text-slate-800">
+                    <i class="fa-solid fa-keyboard text-emerald-600"></i>
+                    <span>Ou décrivez votre repas / aliment</span>
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="manual-food-input" placeholder="Ex : Salade de quinoa, avocat, saumon, 1 tranche de pain blanc..." onkeydown="if(event.key === 'Enter') analyzeTextMeal()" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm">
+                    <button onclick="analyzeTextMeal()" id="btn-analyze-text" class="bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 px-5 rounded-xl transition flex items-center justify-center space-x-2 shrink-0">
+                        <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i>
+                        <span>Analyser</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Conteneur du scanner de code-barres (masqué par défaut) -->
+            <div id="barcode-scanner-container" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-indigo-200 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-indigo-900 flex items-center space-x-2">
+                        <i class="fa-solid fa-barcode text-indigo-600"></i>
+                        <span>Scanner un code-barres</span>
+                    </h3>
+                    <button onclick="stopBarcodeScanner()" class="text-xs text-slate-500 hover:text-rose-600 font-medium flex items-center space-x-1">
+                        <i class="fa-solid fa-xmark"></i>
+                        <span>Fermer</span>
+                    </button>
+                </div>
+                <div id="barcode-reader" class="w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900"></div>
+                <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                    <input type="text" id="manual-barcode-input" placeholder="Ou saisissez le code-barres (ex: 3017620422003)" onkeydown="if(event.key === 'Enter') lookupBarcode(this.value.trim())" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm">
+                    <button onclick="lookupBarcode(document.getElementById('manual-barcode-input').value.trim())" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-xl text-sm transition shrink-0">
+                        Rechercher
+                    </button>
+                </div>
+            </div>
+
+            <!-- Résultats de l'analyse IA -->
+            <div id="analysis-results" class="hidden space-y-4">
+                <!-- Score global du repas -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Bilan du repas</h2>
+                            <p id="meal-verdict" class="text-xl font-bold text-slate-900 mt-1">Repas équilibré</p>
+                        </div>
+                        <div id="meal-score-badge" class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex flex-col items-center justify-center border border-emerald-200 shrink-0">
+                            <span id="meal-score" class="text-xl font-bold leading-none">85</span>
+                            <span class="text-[10px] font-semibold">/100</span>
+                        </div>
+                    </div>
+                    <p id="meal-summary" class="text-sm text-slate-600 mt-3 leading-relaxed"></p>
+                    
+                    <!-- Alerte hydratation liée au repas -->
+                    <div id="meal-water-tip" class="mt-4 bg-sky-50 border border-sky-200 rounded-xl p-3 flex items-center space-x-3 text-sky-800 text-sm">
+                        <i class="fa-solid fa-glass-water text-sky-500 text-lg"></i>
+                        <span id="meal-water-tip-text"></span>
+                    </div>
+                </div>
+
+                <!-- Liste des aliments détectés -->
+                <div class="space-y-3">
+                    <h3 class="font-semibold text-slate-800 px-1 flex items-center space-x-2">
+                        <i class="fa-solid fa-utensils text-emerald-600"></i>
+                        <span>Aliments identifiés</span>
+                    </h3>
+                    <div id="foods-list" class="grid grid-cols-1 gap-3">
+                        <!-- Injecté dynamiquement par JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ONGLET 2 : SUIVI D'HYDRATATION & CALCUL DES VERRES -->
+        <section id="tab-water" class="hidden space-y-5">
+            <!-- Carte d'objectif et progression -->
+            <div class="bg-gradient-to-br from-sky-500 to-blue-600 rounded-2xl p-6 text-white shadow-lg shadow-sky-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sky-100 text-sm font-medium">Objectif quotidien d'hydratation</p>
+                        <div class="flex items-baseline space-x-2 mt-1">
+                            <span id="water-current-glasses" class="text-4xl font-bold">0</span>
+                            <span class="text-sky-100 text-lg">/ <span id="water-target-glasses">8</span> verres</span>
+                        </div>
+                        <p class="text-xs text-sky-100 mt-1">Soit <span id="water-current-ml">0</span> ml sur <span id="water-target-ml">2000</span> ml (verre de 250 ml)</p>
+                    </div>
+                    <div class="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30">
+                        <i class="fa-solid fa-droplet text-3xl text-white"></i>
+                    </div>
+                </div>
+
+                <!-- Barre de progression -->
+                <div class="mt-5 bg-black/20 rounded-full h-3.5 overflow-hidden">
+                    <div id="water-progress-bar" class="bg-white h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+
+                <!-- Boutons rapides +1 / -1 verre -->
+                <div class="mt-5 flex gap-3">
+                    <button onclick="updateWater(-1)" class="bg-white/20 hover:bg-white/30 text-white font-semibold py-2.5 px-4 rounded-xl transition flex items-center justify-center space-x-1">
+                        <i class="fa-solid fa-minus"></i>
+                        <span>1 verre</span>
+                    </button>
+                    <button onclick="updateWater(1)" class="flex-1 bg-white text-sky-600 hover:bg-sky-50 font-bold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Ajouter 1 verre (250 ml)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grille visuelle des verres d'eau -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-semibold text-slate-800">Mes verres du jour</h3>
+                    <button onclick="resetDailyWater()" class="text-xs text-slate-400 hover:text-rose-500 transition">Réinitialiser</button>
+                </div>
+                <div id="glasses-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-3">
+                    <!-- Généré dynamiquement -->
+                </div>
+            </div>
+
+            <!-- Calculateur intelligent d'hydratation -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <h3 class="font-semibold text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-calculator text-sky-500"></i>
+                    <span>Calculer mon besoin réel</span>
+                </h3>
+                <p class="text-xs text-slate-500">Un apport élevé en fibres nécessite plus d'eau pour faciliter le transit et éviter la constipation.</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Votre poids (kg)</label>
+                        <input type="number" id="calc-weight" value="70" min="30" max="200" onchange="calculateWaterGoal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Niveau d'activité physique</label>
+                        <select id="calc-activity" onchange="calculateWaterGoal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none text-sm bg-white">
+                            <option value="0">Sédentaire (+0 ml)</option>
+                            <option value="350" selected>Modérée (+350 ml)</option>
+                            <option value="700">Intense / Sportif (+700 ml)</option>
+                        </select>
+                    </div>
+                </div>
+                <label class="flex items-center space-x-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl cursor-pointer">
+                    <input type="checkbox" id="calc-fibers" checked onchange="calculateWaterGoal()" class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500">
+                    <div>
+                        <span class="text-sm font-medium text-emerald-900">Alimentation riche en fibres</span>
+                        <p class="text-xs text-emerald-700">Ajoute +250 ml (1 verre) pour activer les fibres solubles</p>
+                    </div>
+                </label>
+            </div>
+        </section>
+
+        <!-- ONGLET 3 : GUIDE ALIMENTS -->
+        <section id="tab-guide" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <h2 class="font-bold text-slate-900 flex items-center space-x-2">
+                    <i class="fa-solid fa-circle-check text-emerald-500"></i>
+                    <span>Alliés anti-inflammatoires &amp; transit</span>
+                </h2>
+                <div class="space-y-3 text-sm">
+                    <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
+                        <p class="font-semibold text-emerald-900">Graines de chia &amp; lin moulues</p>
+                        <p class="text-emerald-700 text-xs mt-0.5">Gel mucilagineux doux pour le transit + oméga-3 anti-inflammatoires.</p>
+                    </div>
+                    <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
+                        <p class="font-semibold text-emerald-900">Fruits champions (Kiwi, pruneaux, poires, baies)</p>
+                        <p class="text-emerald-700 text-xs mt-0.5">Fibres solubles (pectine), sorbitol naturel et antioxydants.</p>
+                    </div>
+                    <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
+                        <p class="font-semibold text-emerald-900">Avoine, quinoa, légumineuses</p>
+                        <p class="text-emerald-700 text-xs mt-0.5">Bêta-glucanes apaisants pour l'intestin et excellente source de fibres.</p>
+                    </div>
+                    <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
+                        <p class="font-semibold text-emerald-900">Poissons gras, huile d'olive, curcuma</p>
+                        <p class="text-emerald-700 text-xs mt-0.5">Action directe pour réduire l'inflammation chronique.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <h2 class="font-bold text-slate-900 flex items-center space-x-2">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+                    <span>À limiter (pro-inflammatoires / constipants)</span>
+                </h2>
+                <div class="space-y-3 text-sm">
+                    <div class="p-3 bg-rose-50 rounded-xl border border-rose-100">
+                        <p class="font-semibold text-rose-900">Produits ultra-transformés &amp; charcuteries</p>
+                        <p class="text-rose-700 text-xs mt-0.5">Additifs, graisses saturées/trans et pauvreté en fibres.</p>
+                    </div>
+                    <div class="p-3 bg-rose-50 rounded-xl border border-rose-100">
+                        <p class="font-semibold text-rose-900">Sucres rapides, viennoiseries &amp; sodas</p>
+                        <p class="text-rose-700 text-xs mt-0.5">Pics glycémiques pro-inflammatoires sans aucun volume fibreux.</p>
+                    </div>
+                    <div class="p-3 bg-rose-50 rounded-xl border border-rose-100">
+                        <p class="font-semibold text-rose-900">Céréales raffinées (pain/riz/pâtes blancs)</p>
+                        <p class="text-rose-700 text-xs mt-0.5">Retiennent moins d'eau dans les selles et ralentissent le transit.</p>
+                    </div>
+                    <div class="p-3 bg-rose-50 rounded-xl border border-rose-100">
+                        <p class="font-semibold text-rose-900">Alcool &amp; fritures</p>
+                        <p class="text-rose-700 text-xs mt-0.5">Déshydratent l'organisme et irritent le microbiote.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Barre de navigation inférieure (mobile-first) -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30">
+        <div class="max-w-3xl mx-auto flex justify-around items-center h-16">
+            <button onclick="switchTab('scan')" id="nav-scan" class="flex-1 h-full flex flex-col items-center justify-center space-y-1 text-emerald-600">
+                <i class="fa-solid fa-camera text-xl"></i>
+                <span class="text-[11px] font-semibold">Scanner</span>
+            </button>
+            <button onclick="switchTab('water')" id="nav-water" class="flex-1 h-full flex flex-col items-center justify-center space-y-1 text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-droplet text-xl"></i>
+                <span class="text-[11px] font-semibold">Hydratation</span>
+            </button>
+            <button onclick="switchTab('guide')" id="nav-guide" class="flex-1 h-full flex flex-col items-center justify-center space-y-1 text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-book-open text-xl"></i>
+                <span class="text-[11px] font-semibold">Guide</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // --- ÉTAT GLOBAL DE L'APPLICATION ---
+        let cameraStream = null;
+        let html5QrCode = null;
+        let currentWaterGlasses = parseInt(localStorage.getItem('vitascan_water_glasses') || '0', 10);
+        let targetWaterGlasses = parseInt(localStorage.getItem('vitascan_water_target') || '8', 10);
+        const GLASS_ML = 250;
+
+        // --- INITIALISATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            // Vérifier si la date a changé pour réinitialiser l'eau du jour
+            const today = new Date().toISOString().split('T')[0];
+            const savedDate = localStorage.getItem('vitascan_date');
+            if (savedDate !== today) {
+                currentWaterGlasses = 0;
+                localStorage.setItem('vitascan_date', today);
+                localStorage.setItem('vitascan_water_glasses', '0');
+            }
+            calculateWaterGoal(false); // Sans écraser le nombre de verres bus
+            renderWaterUI();
+        });
+
+        // --- NAVIGATION PAR ONGLETS ---
+        function switchTab(tabName) {
+            ['scan', 'water', 'guide'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${t}`);
+                navBtn.classList.remove('text-emerald-600', 'text-sky-600');
+                navBtn.classList.add('text-slate-400');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-slate-400');
+            activeBtn.classList.add(tabName === 'water' ? 'text-sky-600' : 'text-emerald-600');
+        }
+
+        // --- SYSTÈME DE NOTIFICATIONS (TOAST) ---
+        let toastTimeout;
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+            
+            msg.textContent = message;
+            icon.className = type === 'error' 
+                ? 'fa-solid fa-circle-exclamation text-rose-400' 
+                : type === 'success' 
+                    ? 'fa-solid fa-circle-check text-emerald-400' 
+                    : 'fa-solid fa-circle-info text-sky-400';
+
+            box.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => box.classList.add('hidden'), 4000);
+        }
+        function hideToast() {
+            document.getElementById('toast-box').classList.add('hidden');
+        }
+
+        // --- GESTION DE LA CAMÉRA & CAPTURE ---
+        async function startCamera() {
+            try {
+                stopBarcodeScanner();
+                if (cameraStream) stopCamera();
+                const constraints = { video: { facingMode: 'environment' }, audio: false };
+                cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+                
+                const video = document.getElementById('camera-video');
+                video.srcObject = cameraStream;
+                video.classList.remove('hidden');
+                
+                document.getElementById('camera-placeholder').classList.add('hidden');
+                document.getElementById('captured-preview').classList.add('hidden');
+                document.getElementById('btn-start-camera').classList.add('hidden');
+                document.getElementById('btn-capture').classList.remove('hidden');
+                document.getElementById('btn-retake').classList.add('hidden');
+            } catch (err) {
+                console.error("Erreur caméra:", err);
+                showToast("Impossible d'accéder à la caméra. Utilisez le bouton 'Importer photo'.", "error");
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('camera-video');
+            const canvas = document.getElementById('capture-canvas');
+            const preview = document.getElementById('captured-preview');
+
+            if (!cameraStream) return;
+
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            const base64Data = dataUrl.split(',')[1];
+
+            stopCamera();
+            video.classList.add('hidden');
+            preview.src = dataUrl;
+            preview.classList.remove('hidden');
+
+            document.getElementById('btn-capture').classList.add('hidden');
+            document.getElementById('btn-retake').classList.remove('hidden');
+
+            analyzeImageWithGemini(base64Data, 'image/jpeg');
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            stopCamera();
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                const base64Data = dataUrl.split(',')[1];
+                const mimeType = file.type || 'image/jpeg';
+
+                document.getElementById('camera-video').classList.add('hidden');
+                document.getElementById('camera-placeholder').classList.add('hidden');
+                const preview = document.getElementById('captured-preview');
+                preview.src = dataUrl;
+                preview.classList.remove('hidden');
+
+                document.getElementById('btn-start-camera').classList.add('hidden');
+                document.getElementById('btn-capture').classList.add('hidden');
+                document.getElementById('btn-retake').classList.remove('hidden');
+
+                analyzeImageWithGemini(base64Data, mimeType);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetScanner() {
+            stopCamera();
+            stopBarcodeScanner();
+            document.getElementById('camera-video').classList.add('hidden');
+            document.getElementById('captured-preview').classList.add('hidden');
+            document.getElementById('camera-placeholder').classList.remove('hidden');
+            document.getElementById('btn-start-camera').classList.remove('hidden');
+            document.getElementById('btn-capture').classList.add('hidden');
+            document.getElementById('btn-retake').classList.add('hidden');
+            document.getElementById('analysis-results').classList.add('hidden');
+            document.getElementById('file-input').value = '';
+            document.getElementById('manual-food-input').value = '';
+            document.getElementById('manual-barcode-input').value = '';
+        }
+
+        // --- SCANNER DE CODE-BARRES & RECHERCHE OPEN FOOD FACTS ---
+        function startBarcodeScanner() {
+            stopCamera();
+            document.getElementById('barcode-scanner-container').classList.remove('hidden');
+            document.getElementById('barcode-scanner-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            if (!html5QrCode) {
+                html5QrCode = new Html5Qrcode("barcode-reader");
+            }
+
+            const config = { fps: 10, qrbox: { width: 250, height: 150 } };
+            html5QrCode.start(
+                { facingMode: "environment" },
+                config,
+                (decodedText) => {
+                    stopBarcodeScanner();
+                    showToast(`Code-barres détecté : ${decodedText}`, "success");
+                    lookupBarcode(decodedText);
+                },
+                () => { /* Ignorer les erreurs de frame en cours de scan */ }
+            ).catch(err => {
+                console.error("Erreur scanner code-barres:", err);
+                showToast("Caméra indisponible. Vous pouvez saisir le code-barres manuellement ci-dessous.", "error");
+            });
+        }
+
+        function stopBarcodeScanner() {
+            const container = document.getElementById('barcode-scanner-container');
+            if (html5QrCode && html5QrCode.isScanning) {
+                html5QrCode.stop().catch(() => {}).finally(() => {
+                    container.classList.add('hidden');
+                });
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        async function lookupBarcode(code) {
+            if (!code) {
+                showToast("Veuillez saisir un code-barres valide.", "error");
+                return;
+            }
+            const overlay = document.getElementById('scan-overlay');
+            overlay.classList.remove('hidden');
+
+            try {
+                const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(code)}.json`);
+                const data = await res.json();
+
+                if (data.status !== 1 || !data.product) {
+                    overlay.classList.add('hidden');
+                    showToast("Produit introuvable dans la base Open Food Facts.", "error");
+                    return;
+                }
+
+                const p = data.product;
+                const productName = p.product_name_fr || p.product_name || "Produit alimentaire";
+                const brand = p.brands ? ` (${p.brands})` : "";
+                const ingredients = p.ingredients_text_fr || p.ingredients_text || "Ingrédients non précisés";
+                const nova = p.nova_group ? `Groupe NOVA ${p.nova_group}` : "";
+                const nutriScore = p.nutriscore_grade ? `Nutri-Score ${p.nutriscore_grade.toUpperCase()}` : "";
+
+                const description = `Produit scanné par code-barres : ${productName}${brand}. ${nutriScore} ${nova}. Ingrédients : ${ingredients}`;
+                
+                document.getElementById('manual-food-input').value = `${productName}${brand}`;
+                overlay.classList.add('hidden');
+                
+                // Lancer l'analyse nutritionnelle via Gemini
+                await analyzeTextMeal(description);
+            } catch (err) {
+                console.error("Erreur Open Food Facts:", err);
+                overlay.classList.add('hidden');
+                showToast("Erreur lors de la recherche du code-barres.", "error");
+            }
+        }
+
+        // --- ANALYSE DU TEXTE SAISI MANUELLEMENT ---
+        async function analyzeTextMeal(overrideText = null) {
+            const input = document.getElementById('manual-food-input');
+            const text = (typeof overrideText === 'string' && overrideText.trim()) ? overrideText.trim() : input.value.trim();
+            if (!text) {
+                showToast("Veuillez saisir au moins un aliment ou un repas.", "error");
+                input.focus();
+                return;
+            }
+
+            const btn = document.getElementById('btn-analyze-text');
+            const originalContent = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-emerald-400"></i><span>Analyse...</span>`;
+            
+            const resultsSection = document.getElementById('analysis-results');
+            resultsSection.classList.add('hidden');
+
+            const prompt = `Tu es un nutritionniste expert en santé intestinale, inflammation chronique et transit.
+Analyse cette description de repas ou d'aliments : "${text}". Identifie chaque aliment mentionné et évalue s'il est bon ("bon"), neutre/à modérer ("neutre") ou à limiter ("mauvais") pour l'inflammation et la constipation.
+Réponds STRICTEMENT en JSON respectant ce schéma.`;
+
+            const apiKey = ""; // Fourni automatiquement par l'environnement
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [{ text: prompt }]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            scoreGlobal: { type: "NUMBER", description: "Score de 0 à 100 pour la santé intestinale et anti-inflammatoire" },
+                            verdict: { type: "STRING", description: "Titre court du bilan (ex: Repas très anti-inflammatoire)" },
+                            resume: { type: "STRING", description: "Explication concise en 2 phrases" },
+                            conseilEau: { type: "STRING", description: "Nombre de verres d'eau conseillés avec ce repas (ex: Buvez 2 verres d'eau pour activer les fibres)" },
+                            aliments: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        nom: { type: "STRING" },
+                                        statut: { type: "STRING", enum: ["bon", "neutre", "mauvais"] },
+                                        raison: { type: "STRING", description: "Impact inflammation / fibres / transit" }
+                                    },
+                                    required: ["nom", "statut", "raison"]
+                                }
+                            }
+                        },
+                        required: ["scoreGlobal", "verdict", "resume", "conseilEau", "aliments"]
+                    }
+                }
+            };
+
+            let delay = 1000;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                    const result = await response.json();
+                    const responseText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!responseText) throw new Error("Réponse vide de l'IA");
+
+                    const data = JSON.parse(responseText);
+                    renderAnalysisResults(data);
+                    btn.disabled = false;
+                    btn.innerHTML = originalContent;
+                    return;
+                } catch (error) {
+                    if (attempt === 2) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalContent;
+                        showToast("L'analyse a échoué. Vérifiez votre connexion ou réessayez.", "error");
+                        return;
+                    }
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // --- ANALYSE DE L'IMAGE VIA L'API GEMINI ---
+        async function analyzeImageWithGemini(base64ImageData, mimeType) {
+            const overlay = document.getElementById('scan-overlay');
+            const resultsSection = document.getElementById('analysis-results');
+            overlay.classList.remove('hidden');
+            resultsSection.classList.add('hidden');
+
+            const prompt = `Tu es un nutritionniste expert en santé intestinale, inflammation chronique et transit.
+Analyse cette photo de repas. Identifie chaque aliment visible et évalue s'il est bon ("bon"), neutre/à modérer ("neutre") ou à limiter ("mauvais") pour l'inflammation et la constipation.
+Réponds STRICTEMENT en JSON respectant ce schéma.`;
+
+            const apiKey = ""; // Fourni automatiquement par l'environnement
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: prompt },
+                        {
+                            inlineData: {
+                                mimeType: mimeType,
+                                data: base64ImageData
+                            }
+                        }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            scoreGlobal: { type: "NUMBER", description: "Score de 0 à 100 pour la santé intestinale et anti-inflammatoire" },
+                            verdict: { type: "STRING", description: "Titre court du bilan (ex: Repas très anti-inflammatoire)" },
+                            resume: { type: "STRING", description: "Explication concise en 2 phrases" },
+                            conseilEau: { type: "STRING", description: "Nombre de verres d'eau conseillés avec ce repas (ex: Buvez 2 verres d'eau pour activer les fibres de votre assiette)" },
+                            aliments: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        nom: { type: "STRING" },
+                                        statut: { type: "STRING", enum: ["bon", "neutre", "mauvais"] },
+                                        raison: { type: "STRING", description: "Impact inflammation / fibres / transit" }
+                                    },
+                                    required: ["nom", "statut", "raison"]
+                                }
+                            }
+                        },
+                        required: ["scoreGlobal", "verdict", "resume", "conseilEau", "aliments"]
+                    }
+                }
+            };
+
+            // Exécution avec exponential backoff
+            let delay = 1000;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Réponse vide de l'IA");
+
+                    const data = JSON.parse(text);
+                    renderAnalysisResults(data);
+                    overlay.classList.add('hidden');
+                    return;
+                } catch (error) {
+                    if (attempt === 2) {
+                        overlay.classList.add('hidden');
+                        showToast("L'analyse a échoué. Vérifiez votre connexion ou réessayez.", "error");
+                        return;
+                    }
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // --- AFFICHAGE DES RÉSULTATS DU SCAN ---
+        function renderAnalysisResults(data) {
+            const score = Math.round(data.scoreGlobal || 0);
+            document.getElementById('meal-score').textContent = score;
+            document.getElementById('meal-verdict').textContent = data.verdict || "Analyse terminée";
+            document.getElementById('meal-summary').textContent = data.resume || "";
+            document.getElementById('meal-water-tip-text').textContent = data.conseilEau || "Pensez à boire 1 à 2 verres d'eau avec ce repas.";
+
+            // Couleur du badge de score
+            const badge = document.getElementById('meal-score-badge');
+            badge.className = "w-14 h-14 rounded-2xl flex flex-col items-center justify-center border shrink-0 " + (
+                score >= 70 ? "bg-emerald-100 text-emerald-700 border-emerald-200" :
+                score >= 45 ? "bg-amber-100 text-amber-700 border-amber-200" :
+                              "bg-rose-100 text-rose-700 border-rose-200"
+            );
+
+            // Liste des aliments
+            const list = document.getElementById('foods-list');
+            list.innerHTML = '';
+
+            (data.aliments || []).forEach(item => {
+                const isGood = item.statut === 'bon';
+                const isBad = item.statut === 'mauvais';
+
+                const colorClasses = isGood 
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800" 
+                    : isBad 
+                        ? "bg-rose-50 border-rose-200 text-rose-800" 
+                        : "bg-amber-50 border-amber-200 text-amber-800";
+
+                const iconClass = isGood 
+                    ? "fa-circle-check text-emerald-500" 
+                    : isBad 
+                        ? "fa-circle-xmark text-rose-500" 
+                        : "fa-circle-minus text-amber-500";
+
+                const labelText = isGood ? "Recommandé" : isBad ? "À limiter" : "Modérer";
+
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-xl p-4 border shadow-sm flex items-start space-x-3`;
+                card.innerHTML = `
+                    <i class="fa-solid ${iconClass} text-xl mt-0.5 shrink-0"></i>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="font-semibold text-slate-900">${item.nom}</h4>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${colorClasses}">${labelText}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">${item.raison}</p>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+
+            document.getElementById('analysis-results').classList.remove('hidden');
+            showToast("Repas analysé avec succès !", "success");
+        }
+
+        // --- GESTION DE L'HYDRATATION & CALCUL DES VERRES ---
+        function calculateWaterGoal(notify = true) {
+            const weight = Math.max(30, parseFloat(document.getElementById('calc-weight').value) || 70);
+            const activityBonus = parseInt(document.getElementById('calc-activity').value, 10) || 0;
+            const fiberBonus = document.getElementById('calc-fibers').checked ? 250 : 0;
+
+            // Formule standard : ~30 ml / kg + bonus activité + bonus fibres
+            const totalMl = Math.round((weight * 30) + activityBonus + fiberBonus);
+            targetWaterGlasses = Math.max(4, Math.ceil(totalMl / GLASS_ML));
+
+            localStorage.setItem('vitascan_water_target', String(targetWaterGlasses));
+            renderWaterUI();
+            if (notify) {
+                showToast(`Objectif mis à jour : ${targetWaterGlasses} verres/jour`, "info");
+            }
+        }
+
+        function updateWater(delta) {
+            currentWaterGlasses = Math.max(0, currentWaterGlasses + delta);
+            localStorage.setItem('vitascan_water_glasses', String(currentWaterGlasses));
+            renderWaterUI();
+
+            if (delta > 0 && currentWaterGlasses === targetWaterGlasses) {
+                showToast("Bravo ! Vous avez atteint votre objectif d'eau du jour 🎉", "success");
+            }
+        }
+
+        function setWaterToGlass(index) {
+            // Si on clique sur le verre déjà rempli au niveau exact, on le vide
+            currentWaterGlasses = (currentWaterGlasses === index + 1) ? index : index + 1;
+            localStorage.setItem('vitascan_water_glasses', String(currentWaterGlasses));
+            renderWaterUI();
+        }
+
+        function resetDailyWater() {
+            currentWaterGlasses = 0;
+            localStorage.setItem('vitascan_water_glasses', '0');
+            renderWaterUI();
+            showToast("Compteur d'eau réinitialisé", "info");
+        }
+
+        function renderWaterUI() {
+            const targetMl = targetWaterGlasses * GLASS_ML;
+            const currentMl = currentWaterGlasses * GLASS_ML;
+            const percentage = Math.min(100, Math.round((currentWaterGlasses / targetWaterGlasses) * 100));
+
+            document.getElementById('header-water-badge').textContent = `${currentWaterGlasses} / ${targetWaterGlasses}`;
+            document.getElementById('water-current-glasses').textContent = currentWaterGlasses;
+            document.getElementById('water-target-glasses').textContent = targetWaterGlasses;
+            document.getElementById('water-current-ml').textContent = currentMl;
+            document.getElementById('water-target-ml').textContent = targetMl;
+            document.getElementById('water-progress-bar').style.width = `${percentage}%`;
+
+            // Rendu de la grille des verres
+            const grid = document.getElementById('glasses-grid');
+            grid.innerHTML = '';
+            const totalToShow = Math.max(targetWaterGlasses, currentWaterGlasses);
+
+            for (let i = 0; i < totalToShow; i++) {
+                const filled = i < currentWaterGlasses;
+                const btn = document.createElement('button');
+                btn.onclick = () => setWaterToGlass(i);
+                btn.className = `p-3 rounded-xl border flex flex-col items-center justify-center transition transform active:scale-95 ${
+                    filled 
+                        ? 'bg-sky-50 border-sky-300 text-sky-600 shadow-sm' 
+                        : 'bg-slate-50 border-slate-200 text-slate-300 hover:border-sky-200'
+                }`;
+                btn.innerHTML = `
+                    <i class="fa-solid ${filled ? 'fa-glass-water' : 'fa-glass-water-droplet'} text-2xl"></i>
+                    <span class="text-[11px] font-semibold mt-1">${i + 1}</span>
+                `;
+                grid.appendChild(btn);
+            }
+        }
+    </script>
+</body>
+</html>
