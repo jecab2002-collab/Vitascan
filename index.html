@@ -108,38 +108,45 @@
                         </h2>
                         <p id="daily-barometer-label" class="text-xs text-slate-500 mt-0.5">Scannez un repas ou ajoutez un verre d'eau</p>
                     </div>
-                    <span id="daily-barometer-score" class="text-2xl font-bold text-slate-900">0%</span>
+                    <div class="flex items-center space-x-3">
+                        <span id="daily-barometer-score" class="text-2xl font-bold text-slate-900">0%</span>
+                        <button onclick="resetSelectedDay()" class="text-xs font-medium text-slate-400 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:border-rose-200 transition flex items-center space-x-1.5" title="Réinitialiser toutes les entrées de la journée">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span class="hidden sm:inline">Réinitialiser</span>
+                        </button>
+                    </div>
                 </div>
-                <!-- Jauge colorée globale -->
-                <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
-                    <div id="daily-barometer-fill" class="h-full rounded-full transition-all duration-500 bg-slate-300" style="width: 0%"></div>
+
+                <!-- Barre de progression globale -->
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-4">
+                    <div id="daily-barometer-fill" class="h-full bg-slate-300 rounded-full transition-all duration-500" style="width: 0%"></div>
                 </div>
+
                 <!-- Deux jauges détaillées : Anti-inflammatoire & Hydratation -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3.5 pt-3 border-t border-slate-100">
-                    <!-- Jauge Anti-inflammatoire (Repas) -->
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="flex items-center space-x-1.5 font-medium text-slate-600">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                        <div class="flex items-center justify-between text-xs mb-1.5">
+                            <span class="font-semibold text-slate-700 flex items-center space-x-1.5">
                                 <i class="fa-solid fa-leaf text-emerald-500"></i>
                                 <span>Anti-inflammatoire (<span id="daily-meals-count">0</span>)</span>
                             </span>
-                            <strong id="daily-meals-avg" class="text-slate-800">--</strong>
+                            <span id="daily-meals-avg" class="font-bold text-slate-800">--</span>
                         </div>
-                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                            <div id="daily-meals-fill" class="h-full rounded-full transition-all duration-500 bg-slate-300" style="width: 0%"></div>
+                        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="daily-meals-fill" class="h-full bg-slate-300 rounded-full transition-all duration-500" style="width: 0%"></div>
                         </div>
                     </div>
-                    <!-- Jauge Hydratation (Eau) -->
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="flex items-center space-x-1.5 font-medium text-slate-600">
+
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                        <div class="flex items-center justify-between text-xs mb-1.5">
+                            <span class="font-semibold text-slate-700 flex items-center space-x-1.5">
                                 <i class="fa-solid fa-droplet text-sky-500"></i>
                                 <span>Hydratation</span>
                             </span>
-                            <strong id="daily-water-pct" class="text-slate-800">0%</strong>
+                            <span id="daily-water-pct" class="font-bold text-sky-700">0%</span>
                         </div>
-                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                            <div id="daily-water-fill" class="h-full rounded-full transition-all duration-500 bg-sky-500" style="width: 0%"></div>
+                        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="daily-water-fill" class="h-full bg-slate-300 rounded-full transition-all duration-500" style="width: 0%"></div>
                         </div>
                     </div>
                 </div>
@@ -1436,6 +1443,18 @@ Réponds STRICTEMENT en JSON respectant ce schéma.`;
             saveDailyLogs();
             renderWaterUI();
             showToast("Compteur d'eau réinitialisé", "info");
+        }
+
+        function resetSelectedDay() {
+            dailyLogs[selectedDate] = { water: 0, mealScores: [], mealBreakdown: {} };
+            currentWaterGlasses = 0;
+            dailyMealScores = [];
+            saveDailyLogs();
+            renderWaterUI();
+            renderDailyBarometer();
+            const resultsSection = document.getElementById('analysis-results');
+            if (resultsSection) resultsSection.classList.add('hidden');
+            showToast("Toutes les entrées de la journée ont été réinitialisées.", "info");
         }
 
         function renderWaterUI() {
