@@ -81,6 +81,95 @@
 
         <!-- ONGLET 1 : SCANNER DE REPAS -->
         <section id="tab-scan" class="space-y-5">
+            <!-- Sélecteur de date / Calendrier quotidien -->
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex items-center justify-between gap-2">
+                <button onclick="changeSelectedDate(-1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" aria-label="Jour précédent">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-calendar-day text-emerald-600"></i>
+                    <input type="date" id="selected-date-input" onchange="onDateInputChange(this.value)" class="text-sm font-semibold text-slate-800 bg-transparent border-none focus:ring-0 outline-none cursor-pointer">
+                    <button id="btn-go-today" onclick="goToToday()" class="hidden text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100 transition">
+                        Aujourd'hui
+                    </button>
+                </div>
+                <button onclick="changeSelectedDate(1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" aria-label="Jour suivant">
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Baromètre de progression globale du jour -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between mb-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center space-x-2">
+                            <i class="fa-solid fa-gauge-high text-emerald-600"></i>
+                            <span>Baromètre du jour</span>
+                        </h2>
+                        <p id="daily-barometer-label" class="text-xs text-slate-500 mt-0.5">Scannez un repas ou ajoutez un verre d'eau</p>
+                    </div>
+                    <span id="daily-barometer-score" class="text-2xl font-bold text-slate-900">0%</span>
+                </div>
+                <!-- Jauge colorée globale -->
+                <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                    <div id="daily-barometer-fill" class="h-full rounded-full transition-all duration-500 bg-slate-300" style="width: 0%"></div>
+                </div>
+                <!-- Deux jauges détaillées : Anti-inflammatoire & Hydratation -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3.5 pt-3 border-t border-slate-100">
+                    <!-- Jauge Anti-inflammatoire (Repas) -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="flex items-center space-x-1.5 font-medium text-slate-600">
+                                <i class="fa-solid fa-leaf text-emerald-500"></i>
+                                <span>Anti-inflammatoire (<span id="daily-meals-count">0</span>)</span>
+                            </span>
+                            <strong id="daily-meals-avg" class="text-slate-800">--</strong>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div id="daily-meals-fill" class="h-full rounded-full transition-all duration-500 bg-slate-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <!-- Jauge Hydratation (Eau) -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="flex items-center space-x-1.5 font-medium text-slate-600">
+                                <i class="fa-solid fa-droplet text-sky-500"></i>
+                                <span>Hydratation</span>
+                            </span>
+                            <strong id="daily-water-pct" class="text-slate-800">0%</strong>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div id="daily-water-fill" class="h-full rounded-full transition-all duration-500 bg-sky-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Synthèse détaillée par repas -->
+                <div class="mt-3.5 pt-3 border-t border-slate-100">
+                    <h3 class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center space-x-1.5">
+                        <i class="fa-solid fa-list-check text-emerald-600"></i>
+                        <span>Synthèse par repas</span>
+                    </h3>
+                    <div id="meal-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <!-- Injecté dynamiquement par JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sélecteur du moment du repas -->
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+                <label for="meal-type-select" class="text-sm font-semibold text-slate-700 flex items-center space-x-2 shrink-0">
+                    <i class="fa-solid fa-clock text-emerald-600"></i>
+                    <span>Type de repas</span>
+                </label>
+                <select id="meal-type-select" class="flex-1 max-w-[220px] px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none cursor-pointer">
+                    <option value="Petit-déjeuner">Petit-déjeuner</option>
+                    <option value="Déjeuner">Déjeuner</option>
+                    <option value="Collation">Collation</option>
+                    <option value="Dîner">Dîner</option>
+                </select>
+            </div>
+
             <!-- Carte de la caméra / prévisualisation -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="relative bg-slate-900 aspect-[4/3] w-full flex items-center justify-center overflow-hidden">
@@ -136,6 +225,8 @@
                         <span>Importer photo</span>
                         <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
                     </label>
+                    <!-- Déclencheur appareil photo natif (secours si le flux vidéo est bloqué) -->
+                    <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleFileUpload(event)">
                 </div>
             </div>
 
@@ -146,7 +237,12 @@
                     <span>Ou décrivez votre repas / aliment</span>
                 </label>
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" id="manual-food-input" placeholder="Ex : Salade de quinoa, avocat, saumon, 1 tranche de pain blanc..." onkeydown="if(event.key === 'Enter') analyzeTextMeal()" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm">
+                    <div class="relative flex-1">
+                        <input type="text" id="manual-food-input" placeholder="Ex : Salade de quinoa, avocat, saumon, 1 tranche de pain blanc..." oninput="toggleClearTextBtn()" onkeydown="if(event.key === 'Enter') analyzeTextMeal()" class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm">
+                        <button type="button" id="btn-clear-text" onclick="clearManualTextInput()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center transition" title="Effacer la saisie" aria-label="Effacer la saisie">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
                     <button onclick="analyzeTextMeal()" id="btn-analyze-text" class="bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 px-5 rounded-xl transition flex items-center justify-center space-x-2 shrink-0">
                         <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i>
                         <span>Analyser</span>
@@ -181,7 +277,10 @@
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
                     <div class="flex items-start justify-between gap-4">
                         <div>
-                            <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Bilan du repas</h2>
+                            <div class="flex items-center space-x-2">
+                                <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Bilan du repas</h2>
+                                <span id="meal-type-badge" class="text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">Déjeuner</span>
+                            </div>
                             <p id="meal-verdict" class="text-xl font-bold text-slate-900 mt-1">Repas équilibré</p>
                         </div>
                         <div id="meal-score-badge" class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex flex-col items-center justify-center border border-emerald-200 shrink-0">
@@ -341,6 +440,64 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Section dynamique : Mes aliments enregistrés -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-900 flex items-center space-x-2">
+                        <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i>
+                        <span>Mes aliments ajoutés</span>
+                    </h2>
+                    <button onclick="clearPersonalGuide()" class="text-xs text-slate-400 hover:text-rose-500 transition font-medium">
+                        Réinitialiser
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500">Cette liste se met à jour automatiquement à chaque repas ou produit que vous analysez.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Vos aliments recommandés -->
+                    <div class="space-y-2">
+                        <h3 class="text-xs font-bold text-emerald-700 uppercase tracking-wider flex items-center space-x-1.5">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Bons pour vous</span>
+                        </h3>
+                        <div id="guide-personal-good" class="space-y-2 text-xs">
+                            <p class="text-slate-400 italic">Aucun aliment enregistré pour l'instant.</p>
+                        </div>
+                    </div>
+                    <!-- Vos aliments à limiter / modérer -->
+                    <div class="space-y-2">
+                        <h3 class="text-xs font-bold text-rose-700 uppercase tracking-wider flex items-center space-x-1.5">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>À limiter / modérer</span>
+                        </h3>
+                        <div id="guide-personal-bad" class="space-y-2 text-xs">
+                            <p class="text-slate-400 italic">Aucun aliment enregistré pour l'instant.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuration de la clé API Gemini -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+                <h2 class="font-bold text-slate-900 flex items-center space-x-2">
+                    <i class="fa-solid fa-key text-indigo-500"></i>
+                    <span>Clé API Gemini (IA)</span>
+                </h2>
+                <p class="text-xs text-slate-500">
+                    Collez votre clé API Google Gemini pour activer l'analyse photo et texte en direct. Elle est stockée uniquement dans votre navigateur (<code>localStorage</code>).
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="password" id="api-key-input" placeholder="AIzaSy..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm font-mono">
+                    <button onclick="saveApiKey()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-xl transition text-sm shrink-0">
+                        Enregistrer
+                    </button>
+                    <button onclick="clearApiKey()" class="bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 font-medium py-2.5 px-3 rounded-xl transition text-sm shrink-0" title="Effacer la clé">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+                <p id="api-key-status" class="text-xs font-medium text-slate-500"></p>
+            </div>
         </section>
 
     </main>
@@ -367,23 +524,209 @@
         // --- ÉTAT GLOBAL DE L'APPLICATION ---
         let cameraStream = null;
         let html5QrCode = null;
-        let currentWaterGlasses = parseInt(localStorage.getItem('vitascan_water_glasses') || '0', 10);
-        let targetWaterGlasses = parseInt(localStorage.getItem('vitascan_water_target') || '8', 10);
         const GLASS_ML = 250;
+        const TODAY_KEY = new Date().toISOString().split('T')[0];
+        let selectedDate = TODAY_KEY;
+        let dailyLogs = JSON.parse(localStorage.getItem('vitascan_daily_logs') || '{}');
+        let targetWaterGlasses = parseInt(localStorage.getItem('vitascan_water_target') || '8', 10);
+        let personalFoods = JSON.parse(localStorage.getItem('vitascan_personal_foods') || '[]');
+
+        // Migration douce des anciennes données du jour si présentes
+        if (Object.keys(dailyLogs).length === 0) {
+            const oldDate = localStorage.getItem('vitascan_date') || TODAY_KEY;
+            const oldWater = parseInt(localStorage.getItem('vitascan_water_glasses') || '0', 10);
+            const oldMeals = JSON.parse(localStorage.getItem('vitascan_meal_scores') || '[]');
+            if (oldWater > 0 || oldMeals.length > 0) {
+                dailyLogs[oldDate] = { water: oldWater, mealScores: oldMeals };
+                localStorage.setItem('vitascan_daily_logs', JSON.stringify(dailyLogs));
+            }
+        }
+
+        function getDayLog(dateStr = selectedDate) {
+            if (!dailyLogs[dateStr]) {
+                dailyLogs[dateStr] = { water: 0, mealScores: [], mealBreakdown: {} };
+            }
+            if (!dailyLogs[dateStr].mealBreakdown) {
+                dailyLogs[dateStr].mealBreakdown = {};
+            }
+            return dailyLogs[dateStr];
+        }
+
+        const MEAL_TYPES = ['Petit-déjeuner', 'Déjeuner', 'Collation', 'Dîner'];
+
+        function toggleClearTextBtn() {
+            const input = document.getElementById('manual-food-input');
+            const btn = document.getElementById('btn-clear-text');
+            if (!input || !btn) return;
+            btn.classList.toggle('hidden', input.value.length === 0);
+        }
+
+        function clearManualTextInput() {
+            const input = document.getElementById('manual-food-input');
+            if (!input) return;
+            input.value = '';
+            toggleClearTextBtn();
+            input.focus();
+        }
+
+        function saveDailyLogs() {
+            localStorage.setItem('vitascan_daily_logs', JSON.stringify(dailyLogs));
+        }
+
+        let currentWaterGlasses = getDayLog(selectedDate).water;
+        let dailyMealScores = getDayLog(selectedDate).mealScores;
 
         // --- INITIALISATION ---
         window.addEventListener('DOMContentLoaded', () => {
-            // Vérifier si la date a changé pour réinitialiser l'eau du jour
-            const today = new Date().toISOString().split('T')[0];
-            const savedDate = localStorage.getItem('vitascan_date');
-            if (savedDate !== today) {
-                currentWaterGlasses = 0;
-                localStorage.setItem('vitascan_date', today);
-                localStorage.setItem('vitascan_water_glasses', '0');
-            }
+            syncDateUI();
+            loadApiKeyUI();
             calculateWaterGoal(false); // Sans écraser le nombre de verres bus
             renderWaterUI();
+            renderDailyBarometer();
+            renderPersonalGuide();
         });
+
+        // --- GESTION DU GUIDE PERSONNALISÉ (ALIMENTS AJOUTÉS) ---
+        function saveFoodToGuide(item) {
+            if (!item || !item.nom) return;
+            const normalized = item.nom.trim().toLowerCase();
+            // Éviter les doublons en mettant à jour l'entrée existante
+            const existingIndex = personalFoods.findIndex(f => f.nom.trim().toLowerCase() === normalized);
+            const entry = {
+                nom: item.nom.trim(),
+                statut: item.statut || 'neutre',
+                raison: item.raison || ''
+            };
+            if (existingIndex >= 0) {
+                personalFoods[existingIndex] = entry;
+            } else {
+                personalFoods.unshift(entry);
+            }
+            // Limiter aux 50 derniers aliments pour garder l'interface fluide
+            if (personalFoods.length > 50) personalFoods = personalFoods.slice(0, 50);
+            localStorage.setItem('vitascan_personal_foods', JSON.stringify(personalFoods));
+            renderPersonalGuide();
+        }
+
+        function renderPersonalGuide() {
+            const goodEl = document.getElementById('guide-personal-good');
+            const badEl = document.getElementById('guide-personal-bad');
+            if (!goodEl || !badEl) return;
+
+            const goodFoods = personalFoods.filter(f => f.statut === 'bon');
+            const badFoods = personalFoods.filter(f => f.statut === 'mauvais' || f.statut === 'neutre');
+
+            if (goodFoods.length === 0) {
+                goodEl.innerHTML = `<p class="text-slate-400 italic">Aucun aliment enregistré pour l'instant.</p>`;
+            } else {
+                goodEl.innerHTML = goodFoods.map(f => `
+                    <div class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100">
+                        <p class="font-semibold text-emerald-900">${f.nom}</p>
+                        <p class="text-emerald-700 text-[11px] mt-0.5">${f.raison}</p>
+                    </div>
+                `).join('');
+            }
+
+            if (badFoods.length === 0) {
+                badEl.innerHTML = `<p class="text-slate-400 italic">Aucun aliment enregistré pour l'instant.</p>`;
+            } else {
+                badEl.innerHTML = badFoods.map(f => {
+                    const isBad = f.statut === 'mauvais';
+                    return `
+                        <div class="p-2.5 ${isBad ? 'bg-rose-50 border-rose-100' : 'bg-amber-50 border-amber-100'} rounded-xl border">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="font-semibold ${isBad ? 'text-rose-900' : 'text-amber-900'}">${f.nom}</p>
+                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${isBad ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}">${isBad ? 'À limiter' : 'Modérer'}</span>
+                            </div>
+                            <p class="${isBad ? 'text-rose-700' : 'text-amber-700'} text-[11px] mt-0.5">${f.raison}</p>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function clearPersonalGuide() {
+            personalFoods = [];
+            localStorage.removeItem('vitascan_personal_foods');
+            renderPersonalGuide();
+            showToast("Liste d'aliments personnalisée réinitialisée.", "info");
+        }
+
+        // --- GESTION DE LA CLÉ API GEMINI ---
+        const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IJWaNJoT0D_aP6zUUX3bx0yl-iIHoSn2iYEaq4pZtXAg";
+
+        function getGeminiApiKey() {
+            return (localStorage.getItem('vitascan_gemini_api_key') || DEFAULT_GEMINI_API_KEY).trim();
+        }
+
+        function loadApiKeyUI() {
+            const input = document.getElementById('api-key-input');
+            const status = document.getElementById('api-key-status');
+            if (!input || !status) return;
+            const saved = getGeminiApiKey();
+            input.value = saved;
+            if (saved) {
+                status.textContent = "Clé API configurée et enregistrée localement.";
+                status.className = "text-xs font-medium text-emerald-600";
+            } else {
+                status.textContent = "Aucune clé personnelle saisie (l'environnement ou le mode hors-ligne sera utilisé).";
+                status.className = "text-xs font-medium text-slate-500";
+            }
+        }
+
+        function saveApiKey() {
+            const input = document.getElementById('api-key-input');
+            if (!input) return;
+            const key = input.value.trim();
+            if (!key) {
+                showToast("Veuillez saisir une clé API valide.", "error");
+                return;
+            }
+            localStorage.setItem('vitascan_gemini_api_key', key);
+            loadApiKeyUI();
+            showToast("Clé API Gemini enregistrée !", "success");
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem('vitascan_gemini_api_key');
+            loadApiKeyUI();
+            showToast("Clé API supprimée.", "info");
+        }
+
+        function syncDateUI() {
+            const input = document.getElementById('selected-date-input');
+            const btnToday = document.getElementById('btn-go-today');
+            if (input) input.value = selectedDate;
+            if (btnToday) {
+                btnToday.classList.toggle('hidden', selectedDate === TODAY_KEY);
+            }
+        }
+
+        function loadDateData(newDate) {
+            if (!newDate) return;
+            selectedDate = newDate;
+            const log = getDayLog(selectedDate);
+            currentWaterGlasses = log.water || 0;
+            dailyMealScores = Array.isArray(log.mealScores) ? log.mealScores : [];
+            syncDateUI();
+            renderWaterUI();
+            renderDailyBarometer();
+        }
+
+        function onDateInputChange(value) {
+            if (!value) return;
+            loadDateData(value);
+        }
+
+        function changeSelectedDate(deltaDays) {
+            const d = new Date(selectedDate + 'T12:00:00');
+            d.setDate(d.getDate() + deltaDays);
+            loadDateData(d.toISOString().split('T')[0]);
+        }
+
+        function goToToday() {
+            loadDateData(TODAY_KEY);
+        }
 
         // --- NAVIGATION PAR ONGLETS ---
         function switchTab(tabName) {
@@ -424,16 +767,31 @@
 
         // --- GESTION DE LA CAMÉRA & CAPTURE ---
         async function startCamera() {
+            stopBarcodeScanner();
+            if (cameraStream) stopCamera();
+
+            // Si getUserMedia n'est pas disponible (ex: navigateur ancien ou iframe restreint), ouvrir l'appareil photo natif
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast("Ouverture de l'appareil photo natif...", "info");
+                document.getElementById('native-camera-input').click();
+                return;
+            }
+
             try {
-                stopBarcodeScanner();
-                if (cameraStream) stopCamera();
-                const constraints = { video: { facingMode: 'environment' }, audio: false };
-                cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
-                
+                let stream;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+                } catch (e) {
+                    // Fallback sur n'importe quelle caméra disponible (webcam PC, etc.)
+                    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                }
+
+                cameraStream = stream;
                 const video = document.getElementById('camera-video');
                 video.srcObject = cameraStream;
+                await video.play();
                 video.classList.remove('hidden');
-                
+
                 document.getElementById('camera-placeholder').classList.add('hidden');
                 document.getElementById('captured-preview').classList.add('hidden');
                 document.getElementById('btn-start-camera').classList.add('hidden');
@@ -441,7 +799,8 @@
                 document.getElementById('btn-retake').classList.add('hidden');
             } catch (err) {
                 console.error("Erreur caméra:", err);
-                showToast("Impossible d'accéder à la caméra. Utilisez le bouton 'Importer photo'.", "error");
+                showToast("Flux caméra bloqué par l'aperçu : ouverture de la photo / caméra native.", "info");
+                document.getElementById('native-camera-input').click();
             }
         }
 
@@ -516,6 +875,7 @@
             document.getElementById('analysis-results').classList.add('hidden');
             document.getElementById('file-input').value = '';
             document.getElementById('manual-food-input').value = '';
+            toggleClearTextBtn();
             document.getElementById('manual-barcode-input').value = '';
         }
 
@@ -584,6 +944,7 @@
                 const description = `Produit scanné par code-barres : ${productName}${brand}. ${nutriScore} ${nova}. Ingrédients : ${ingredients}`;
                 
                 document.getElementById('manual-food-input').value = `${productName}${brand}`;
+                toggleClearTextBtn();
                 overlay.classList.add('hidden');
                 
                 // Lancer l'analyse nutritionnelle via Gemini
@@ -617,7 +978,7 @@
 Analyse cette description de repas ou d'aliments : "${text}". Identifie chaque aliment mentionné et évalue s'il est bon ("bon"), neutre/à modérer ("neutre") ou à limiter ("mauvais") pour l'inflammation et la constipation.
 Réponds STRICTEMENT en JSON respectant ce schéma.`;
 
-            const apiKey = ""; // Fourni automatiquement par l'environnement
+            const apiKey = getGeminiApiKey(); // Utilise la clé enregistrée ou celle de l'environnement
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
             const payload = {
@@ -674,15 +1035,69 @@ Réponds STRICTEMENT en JSON respectant ce schéma.`;
                     return;
                 } catch (error) {
                     if (attempt === 2) {
+                        console.warn("API indisponible, bascule vers l'analyse locale :", error);
+                        const fallbackData = runLocalFallbackAnalysis(text);
+                        renderAnalysisResults(fallbackData);
+                        showToast("Mode hors-ligne : analyse effectuée localement.", "info");
                         btn.disabled = false;
                         btn.innerHTML = originalContent;
-                        showToast("L'analyse a échoué. Vérifiez votre connexion ou réessayez.", "error");
                         return;
                     }
                     await new Promise(res => setTimeout(res, delay));
                     delay *= 2;
                 }
             }
+        }
+
+        // --- ANALYSE LOCALE DE SECOURS (SI L'API EST INACCESSIBLE) ---
+        function runLocalFallbackAnalysis(text) {
+            const lower = text.toLowerCase();
+            const goodKeywords = ['salade', 'quinoa', 'avocat', 'saumon', 'sardine', 'maquereau', 'kiwi', 'pruneau', 'poire', 'pomme', 'baie', 'myrtille', 'framboise', 'épinard', 'brocoli', 'haricot', 'lentille', 'pois chiche', 'avoine', 'chia', 'lin', 'noix', 'amande', 'curcuma', 'gingembre', 'huile d\'olive', 'yaourt', 'kéfir', 'patate douce', 'légume', 'fruit', 'eau'];
+            const badKeywords = ['pain blanc', 'pâtes blanches', 'riz blanc', 'soda', 'sucre', 'viennoiserie', 'croissant', 'gâteau', 'charcuterie', 'saucisson', 'jambon', 'frite', 'friture', 'burger', 'pizza', 'alcool', 'bière', 'vin', 'ultra-transformé', 'bonbon', 'biscuit', 'chips', 'nova 4', 'nutri-score e', 'nutri-score d'];
+
+            const aliments = [];
+            let score = 65;
+
+            goodKeywords.forEach(k => {
+                if (lower.includes(k)) {
+                    aliments.push({
+                        nom: k.charAt(0).toUpperCase() + k.slice(1),
+                        statut: 'bon',
+                        raison: 'Riche en fibres douces ou nutriments anti-inflammatoires bénéfiques pour le transit.'
+                    });
+                    score += 8;
+                }
+            });
+
+            badKeywords.forEach(k => {
+                if (lower.includes(k)) {
+                    aliments.push({
+                        nom: k.charAt(0).toUpperCase() + k.slice(1),
+                        statut: 'mauvais',
+                        raison: 'Peut favoriser l\'inflammation ou ralentir le transit (pauvre en fibres ou transformé).'
+                    });
+                    score -= 12;
+                }
+            });
+
+            if (aliments.length === 0) {
+                aliments.push({
+                    nom: text.length > 40 ? text.slice(0, 40) + '...' : text,
+                    statut: 'neutre',
+                    raison: 'Analyse locale effectuée sans connexion IA. Privilégiez les légumes, fibres et une bonne hydratation.'
+                });
+            }
+
+            score = Math.max(10, Math.min(100, score));
+            const verdict = score >= 70 ? 'Repas favorable au transit' : score >= 45 ? 'Repas à équilibrer' : 'Repas à limiter';
+
+            return {
+                scoreGlobal: score,
+                verdict: verdict,
+                resume: 'Bilan généré en mode hors-ligne à partir des ingrédients reconnus. Complétez avec des fibres et de l\'eau si besoin.',
+                conseilEau: score < 50 ? "Buvez 2 grands verres d'eau (500 ml) pour compenser et faciliter le transit." : "Buvez 1 à 2 verres d'eau (250 à 500 ml) avec ce repas pour activer les fibres.",
+                aliments: aliments
+            };
         }
 
         // --- ANALYSE DE L'IMAGE VIA L'API GEMINI ---
@@ -696,7 +1111,7 @@ Réponds STRICTEMENT en JSON respectant ce schéma.`;
 Analyse cette photo de repas. Identifie chaque aliment visible et évalue s'il est bon ("bon"), neutre/à modérer ("neutre") ou à limiter ("mauvais") pour l'inflammation et la constipation.
 Réponds STRICTEMENT en JSON respectant ce schéma.`;
 
-            const apiKey = ""; // Fourni automatiquement par l'environnement
+            const apiKey = getGeminiApiKey(); // Utilise la clé enregistrée ou celle de l'environnement
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
             const payload = {
@@ -762,7 +1177,7 @@ Réponds STRICTEMENT en JSON respectant ce schéma.`;
                 } catch (error) {
                     if (attempt === 2) {
                         overlay.classList.add('hidden');
-                        showToast("L'analyse a échoué. Vérifiez votre connexion ou réessayez.", "error");
+                        showToast(`Connexion IA impossible (${error.message}). Essayez la saisie texte ou le code-barres.`, "error");
                         return;
                     }
                     await new Promise(res => setTimeout(res, delay));
@@ -774,6 +1189,11 @@ Réponds STRICTEMENT en JSON respectant ce schéma.`;
         // --- AFFICHAGE DES RÉSULTATS DU SCAN ---
         function renderAnalysisResults(data) {
             const score = Math.round(data.scoreGlobal || 0);
+            const mealTypeSelect = document.getElementById('meal-type-select');
+            const selectedMealType = mealTypeSelect ? mealTypeSelect.value : 'Déjeuner';
+            const mealTypeBadge = document.getElementById('meal-type-badge');
+            if (mealTypeBadge) mealTypeBadge.textContent = selectedMealType;
+
             document.getElementById('meal-score').textContent = score;
             document.getElementById('meal-verdict').textContent = data.verdict || "Analyse terminée";
             document.getElementById('meal-summary').textContent = data.resume || "";
@@ -822,10 +1242,140 @@ Réponds STRICTEMENT en JSON respectant ce schéma.`;
                     </div>
                 `;
                 list.appendChild(card);
+                saveFoodToGuide(item);
             });
+            // Enregistrer le score du repas pour la date sélectionnée et dans la synthèse par repas
+            const log = getDayLog(selectedDate);
+            log.mealScores.push(score);
+            if (!log.mealBreakdown[selectedMealType]) {
+                log.mealBreakdown[selectedMealType] = { scores: [], water: 0 };
+            }
+            log.mealBreakdown[selectedMealType].scores.push(score);
+            dailyMealScores = log.mealScores;
+            saveDailyLogs();
+            renderDailyBarometer();
+        }
 
-            document.getElementById('analysis-results').classList.remove('hidden');
-            showToast("Repas analysé avec succès !", "success");
+        // --- BAROMÈTRE DE PROGRESSION GLOBALE DU JOUR ---
+        function renderDailyBarometer() {
+            const waterPct = Math.min(100, Math.round((currentWaterGlasses / Math.max(1, targetWaterGlasses)) * 100));
+            const mealsCount = dailyMealScores.length;
+            const mealsAvg = mealsCount > 0 
+                ? Math.round(dailyMealScores.reduce((a, b) => a + b, 0) / mealsCount) 
+                : null;
+
+            // Calcul du score global : 50% hydratation + 50% qualité des repas (ou 100% hydratation si aucun repas encore scanné)
+            const globalScore = mealsAvg !== null 
+                ? Math.round((waterPct * 0.5) + (mealsAvg * 0.5)) 
+                : Math.round(waterPct * 0.5);
+
+            const fill = document.getElementById('daily-barometer-fill');
+            const scoreEl = document.getElementById('daily-barometer-score');
+            const labelEl = document.getElementById('daily-barometer-label');
+            const mealsAvgEl = document.getElementById('daily-meals-avg');
+            const mealsCountEl = document.getElementById('daily-meals-count');
+            const mealsFillEl = document.getElementById('daily-meals-fill');
+            const waterPctEl = document.getElementById('daily-water-pct');
+            const waterFillEl = document.getElementById('daily-water-fill');
+
+            if (!fill || !scoreEl) return;
+
+            scoreEl.textContent = `${globalScore}%`;
+            fill.style.width = `${globalScore}%`;
+            mealsCountEl.textContent = mealsCount;
+            mealsAvgEl.textContent = mealsAvg !== null ? `${mealsAvg}%` : '--';
+            waterPctEl.textContent = `${waterPct}%`;
+
+            // Mise à jour de la jauge Anti-inflammatoire (Repas)
+            if (mealsFillEl) {
+                mealsFillEl.style.width = `${mealsAvg !== null ? mealsAvg : 0}%`;
+                mealsFillEl.classList.remove('bg-slate-300', 'bg-rose-500', 'bg-amber-500', 'bg-emerald-500');
+                if (mealsAvg === null) {
+                    mealsFillEl.classList.add('bg-slate-300');
+                } else if (mealsAvg >= 70) {
+                    mealsFillEl.classList.add('bg-emerald-500');
+                } else if (mealsAvg >= 45) {
+                    mealsFillEl.classList.add('bg-amber-500');
+                } else {
+                    mealsFillEl.classList.add('bg-rose-500');
+                }
+            }
+
+            // Mise à jour de la jauge Hydratation (Eau)
+            if (waterFillEl) {
+                waterFillEl.style.width = `${waterPct}%`;
+                waterFillEl.classList.remove('bg-slate-300', 'bg-sky-400', 'bg-sky-500', 'bg-blue-600');
+                if (waterPct === 0) {
+                    waterFillEl.classList.add('bg-slate-300');
+                } else if (waterPct >= 100) {
+                    waterFillEl.classList.add('bg-blue-600');
+                } else if (waterPct >= 50) {
+                    waterFillEl.classList.add('bg-sky-500');
+                } else {
+                    waterFillEl.classList.add('bg-sky-400');
+                }
+            }
+
+            // Couleur et message selon le niveau global
+            fill.classList.remove('bg-slate-300', 'bg-rose-500', 'bg-amber-500', 'bg-emerald-500');
+            if (globalScore >= 75) {
+                fill.classList.add('bg-emerald-500');
+                labelEl.textContent = 'Excellente journée anti-inflammatoire !';
+            } else if (globalScore >= 45) {
+                fill.classList.add('bg-amber-500');
+                labelEl.textContent = 'Bonne dynamique, continuez ainsi';
+            } else if (globalScore > 0) {
+                fill.classList.add('bg-rose-500');
+                labelEl.textContent = 'Objectif à compléter (eau & fibres)';
+            } else {
+                fill.classList.add('bg-slate-300');
+                labelEl.textContent = 'Scannez un repas ou ajoutez un verre d\'eau';
+            }
+
+            // Rendu de la synthèse par repas
+            const mealGrid = document.getElementById('meal-summary-grid');
+            if (mealGrid) {
+                const log = getDayLog(selectedDate);
+                const breakdown = log.mealBreakdown || {};
+                mealGrid.innerHTML = '';
+
+                MEAL_TYPES.forEach(type => {
+                    const entry = breakdown[type] || { scores: [], water: 0 };
+                    const hasMeals = Array.isArray(entry.scores) && entry.scores.length > 0;
+                    const avg = hasMeals ? Math.round(entry.scores.reduce((a, b) => a + b, 0) / entry.scores.length) : null;
+                    const waterGlasses = entry.water || 0;
+
+                    const badgeColor = avg === null
+                        ? 'text-slate-400'
+                        : avg >= 70
+                            ? 'text-emerald-600'
+                            : avg >= 45
+                                ? 'text-amber-600'
+                                : 'text-rose-600';
+
+                    const shortName = type === 'Petit-déjeuner' ? 'Petit-déj.' : type;
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-50 rounded-xl p-2.5 border border-slate-100 flex flex-col space-y-1.5';
+                    card.innerHTML = `
+                        <span class="text-[11px] font-bold text-slate-700 truncate">${shortName}</span>
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-500 flex items-center space-x-1" title="Score anti-inflammatoire">
+                                <i class="fa-solid fa-leaf text-emerald-500 text-[10px]"></i>
+                                <span>Inflam.</span>
+                            </span>
+                            <strong class="${badgeColor}">${avg !== null ? `${avg}%` : '--'}</strong>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-500 flex items-center space-x-1" title="Verres d'eau associés">
+                                <i class="fa-solid fa-droplet text-sky-500 text-[10px]"></i>
+                                <span>Eau</span>
+                            </span>
+                            <strong class="${waterGlasses > 0 ? 'text-sky-600' : 'text-slate-400'}">${waterGlasses} v.</strong>
+                        </div>
+                    `;
+                    mealGrid.appendChild(card);
+                });
+            }
         }
 
         // --- GESTION DE L'HYDRATATION & CALCUL DES VERRES ---
@@ -847,7 +1397,18 @@ Réponds STRICTEMENT en JSON respectant ce schéma.`;
 
         function updateWater(delta) {
             currentWaterGlasses = Math.max(0, currentWaterGlasses + delta);
-            localStorage.setItem('vitascan_water_glasses', String(currentWaterGlasses));
+            const log = getDayLog(selectedDate);
+            log.water = currentWaterGlasses;
+
+            // Associer l'ajout/retrait de verre au type de repas sélectionné
+            const mealTypeSelect = document.getElementById('meal-type-select');
+            const selectedMealType = mealTypeSelect ? mealTypeSelect.value : 'Déjeuner';
+            if (!log.mealBreakdown[selectedMealType]) {
+                log.mealBreakdown[selectedMealType] = { scores: [], water: 0 };
+            }
+            log.mealBreakdown[selectedMealType].water = Math.max(0, (log.mealBreakdown[selectedMealType].water || 0) + delta);
+
+            saveDailyLogs();
             renderWaterUI();
 
             if (delta > 0 && currentWaterGlasses === targetWaterGlasses) {
@@ -858,13 +1419,21 @@ Réponds STRICTEMENT en JSON respectant ce schéma.`;
         function setWaterToGlass(index) {
             // Si on clique sur le verre déjà rempli au niveau exact, on le vide
             currentWaterGlasses = (currentWaterGlasses === index + 1) ? index : index + 1;
-            localStorage.setItem('vitascan_water_glasses', String(currentWaterGlasses));
+            getDayLog(selectedDate).water = currentWaterGlasses;
+            saveDailyLogs();
             renderWaterUI();
         }
 
         function resetDailyWater() {
             currentWaterGlasses = 0;
-            localStorage.setItem('vitascan_water_glasses', '0');
+            const log = getDayLog(selectedDate);
+            log.water = 0;
+            if (log.mealBreakdown) {
+                Object.keys(log.mealBreakdown).forEach(k => {
+                    log.mealBreakdown[k].water = 0;
+                });
+            }
+            saveDailyLogs();
             renderWaterUI();
             showToast("Compteur d'eau réinitialisé", "info");
         }
@@ -901,6 +1470,9 @@ Réponds STRICTEMENT en JSON respectant ce schéma.`;
                 `;
                 grid.appendChild(btn);
             }
+
+            // Mettre à jour le baromètre global à chaque changement d'eau
+            renderDailyBarometer();
         }
     </script>
 </body>
